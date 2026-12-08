@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { browser } from 'wxt/browser';
+import { browser } from '#imports';
 
 /**
  * PRIVACY & ARCHITECTURE NOTE:

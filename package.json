@@ -8,7 +8,8 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "postinstall": "wxt prepare"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -18,8 +19,12 @@
     "@types/chrome": "^0.0.312",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
-    "@wxt-dev/module-react": "^1.1.3",
+    "@wxt-dev/module-react": "^1.2.2",
     "typescript": "^5.8.2",
-    "wxt": "^0.19.28"
+    "vite": "~8.3.8",
+    "wxt": "^0.21.5"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

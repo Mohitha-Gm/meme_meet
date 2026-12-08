@@ -1,6 +1,6 @@
 # MemeMeet
 
-A Chrome Extension (Manifest V3, built with [WXT](https://wxt.dev/) + TypeScript + React) that detects a hand wave during Google Meet calls and plays a local Telugu "Hi" meme overlay (`hi.mp4`) directly on the user's screen.
+A Chrome Extension (Manifest V3, built with [WXT](https://wxt.dev/) 0.21 + TypeScript + React) that detects a hand wave during Google Meet calls and plays a local Telugu "Hi" meme overlay (`hi.mp4`) directly on the user's screen.
 
 > **Privacy & Local Operation**: Other meeting participants do **not** see or hear the overlay. The meme is rendered strictly as a local DOM element inside an isolated Shadow DOM on the user's own screen. It never touches, captures, or modifies the outgoing webcam stream or WebRTC audio/video tracks. Video processing is opt-in, local, and strictly never uploads, stores, or logs camera frames.
 
@@ -62,7 +62,7 @@ meme_meet/
 ## Development & Building
 
 ### Prerequisites
-- Node.js >= 20.x
+- Node.js >= 22 (required by WXT 0.21)
 - npm >= 10.x
 
 ### Scripts

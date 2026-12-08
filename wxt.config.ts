@@ -1,11 +1,10 @@
-import path from 'node:path';
 import { defineConfig } from 'wxt';
 
 // See https://wxt.dev/api/config.html
+// Note: since WXT 0.20, public/ resolves from the project root (not srcDir).
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   srcDir: 'src',
-  publicDir: path.resolve('public'),
   manifestVersion: 3,
   manifest: {
     name: 'MemeMeet',

@@ -1,13 +1,9 @@
-import { defineContentScript } from 'wxt/sandbox';
-import { createShadowRootUi } from 'wxt/client';
-import { browser } from 'wxt/browser';
-import type { Runtime } from 'webextension-polyfill';
+import { browser, createShadowRootUi, defineContentScript } from '#imports';
 import ReactDOM from 'react-dom/client';
 import React, { useEffect, useState } from 'react';
 import { DEFAULT_OVERLAY_PLACEMENT, MemeRenderer, type OverlayPlacement } from './MemeRenderer';
 import {
   isDismissMemeMessage,
-  isExtensionMessage,
   isStatusUpdateMessage,
   isTriggerMemeMessage,
   isValidExtensionSender,
@@ -140,37 +136,39 @@ export default defineContentScript({
     // Mount Shadow DOM container into Google Meet page
     ui.mount();
 
-    // Extension message receiver (async style for webextension-polyfill / WXT browser)
-    browser.runtime.onMessage.addListener(
-      async (message: unknown, sender: Runtime.MessageSender) => {
-        if (!isValidExtensionSender(sender)) {
-          return { success: false, error: 'Unauthorized message sender' };
-        }
+    // Extension message receiver. WXT >= 0.20 has no webextension-polyfill, so
+    // listeners must use sendResponse + `return true` instead of returning a Promise.
+    browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+      if (!isValidExtensionSender(sender)) {
+        return false;
+      }
 
-        if (!isExtensionMessage(message)) {
-          return;
-        }
-
-        if (isTriggerMemeMessage(message)) {
-          let sound = message.playSound;
-          if (typeof sound !== 'boolean') {
-            const res = await browser.storage.local.get(['memeMeetPlaySound']);
-            sound = Boolean(res.memeMeetPlaySound);
-          }
+      if (isTriggerMemeMessage(message)) {
+        const play = (sound: boolean) => {
           triggerFn?.(sound, DEFAULT_OVERLAY_PLACEMENT);
-          return { success: true, triggered: true };
+          sendResponse({ success: true, triggered: true });
+        };
+        if (typeof message.playSound === 'boolean') {
+          play(message.playSound);
+          return false;
         }
+        browser.storage.local
+          .get(['memeMeetPlaySound'])
+          .then((res) => play(Boolean(res.memeMeetPlaySound)))
+          .catch(() => play(false));
+        return true; // async
+      }
 
-        if (isDismissMemeMessage(message)) {
-          dismissFn?.();
-          return { success: true, dismissed: true };
-        }
+      if (isDismissMemeMessage(message)) {
+        dismissFn?.();
+        sendResponse({ success: true, dismissed: true });
+        return false;
+      }
 
-        if (isStatusUpdateMessage(message)) {
-          statusUpdateFn?.(message.status === 'Active');
-          return;
-        }
-      },
-    );
+      if (isStatusUpdateMessage(message)) {
+        statusUpdateFn?.(message.status === 'Active');
+      }
+      return false;
+    });
   },
 });
