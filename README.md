@@ -17,8 +17,10 @@ meme_meet/
 ├── tsconfig.json
 ├── wxt.config.ts               # WXT MV3 configuration (Chrome target)
 ├── public/
-│   └── memes/
-│       └── hi.mp4              # Bundled Telugu "Hi" meme video (unmodified)
+│   ├── memes/
+│   │   └── hi.mp4              # Bundled Telugu "Hi" meme video (unmodified)
+│   └── models/
+│       └── hand_landmarker.task # MediaPipe Hand Landmarker (full) model bundle
 ├── src/
 │   ├── entrypoints/
 │   │   ├── background.ts       # MV3 Service worker (message routing, lifecycle)
@@ -39,6 +41,8 @@ meme_meet/
 │   │       ├── meetingAdapter.ts
 │   │       ├── visionHost.ts
 │   │       └── cameraPermissionFlow.ts
+│   ├── vision/
+│   │   └── handTracker.ts      # MediaPipe Hand Landmarker wrapper (offscreen only)
 │   └── utils/
 │       └── messages.ts         # Strictly-typed message definitions & runtime guards
 ```
@@ -49,13 +53,22 @@ meme_meet/
 
 1. **Stage 1 (Done)**: Foundation – WXT + React + TypeScript setup, interfaces, message validation, popup UI, local asset structure.
 2. **Stage 2 (Done)**: Local overlay & manual "Test Hi Meme" trigger on Google Meet.
-3. **Stage 3 (Current)**: Camera permission flow (via dedicated onboarding tab) & offscreen camera host with FPS measurement.
-4. **Stage 4**: MediaPipe Hand Landmarker integration (local WASM & model).
+3. **Stage 3 (Done)**: Camera permission flow (via dedicated onboarding tab) & offscreen camera host with FPS measurement.
+4. **Stage 4 (Current)**: MediaPipe Hand Landmarker integration (local WASM & model).
 5. **Stage 5**: Rule-based `WaveDetector` state machine & unit tests.
 6. **Stage 6**: Connect gesture detection to overlay via `TriggerManager`.
 7. **Stage 7**: Settings, keyboard shortcuts, and UX polish.
 8. **Stage 8**: Chrome store packaging & production build.
 9. **Stage 9**: Complete security, lifecycle, and privacy audit.
+
+---
+
+## MediaPipe assets & privacy
+
+- **Runtime**: `@mediapipe/tasks-vision` (pinned). Its WASM files (`vision_wasm_internal.{js,wasm}`) are copied from `node_modules` into `mediapipe/wasm/` at build time by a hook in `wxt.config.ts`; they are not committed.
+- **Model**: `public/models/hand_landmarker.task`, downloaded from the URL in the official [Hand Landmarker web guide](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker/web_js) (`litert-community/MediaPipe-HandLandmarker-Full`), SHA-256 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`.
+- **Telemetry**: MediaPipe Tasks sends API usage/performance metrics (not frames) to `odml.pa.googleapis.com`. MemeMeet blocks this with `connect-src 'self'` in the extension CSP, so extension pages can only fetch packaged files.
+- MV3 forbids remote code, so nothing is loaded from a CDN. Inference runs only in the offscreen document, never in the service worker.
 
 ---
 

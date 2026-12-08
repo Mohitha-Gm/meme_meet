@@ -5,6 +5,7 @@ import {
   isStopCameraMessage,
   MESSAGE_TYPES,
 } from '../../utils/messages';
+import { HandTracker } from '../../vision/handTracker';
 
 /** Result of a camera start attempt, returned to the caller (VisionHost). */
 type StartResult = { success: true } | { success: false; code: CameraErrorCode; error: string };
@@ -28,6 +29,15 @@ let framesInCurrentSecond = 0;
 let currentFps = 0;
 let lastFrameTime = performance.now();
 let isThrottled = false;
+
+// Hand landmarker (Stage 4). Assets are bundled; see wxt.config.ts.
+const tracker = new HandTracker();
+const WASM_BASE_URL = chrome.runtime.getURL('/mediapipe/wasm');
+const MODEL_URL = chrome.runtime.getURL('/models/hand_landmarker.task');
+let handsDetected = 0;
+let inferenceMsSum = 0;
+let inferenceCount = 0;
+let avgInferenceMs = 0;
 
 const videoElement = document.getElementById('webcam-feed') as HTMLVideoElement;
 
@@ -61,9 +71,16 @@ function stopAllTracks() {
     videoElement.pause();
   }
 
+  // Release model / GPU resources
+  tracker.close();
+
   // Reset counters
   framesInCurrentSecond = 0;
   currentFps = 0;
+  handsDetected = 0;
+  inferenceMsSum = 0;
+  inferenceCount = 0;
+  avgInferenceMs = 0;
 }
 
 // Emergency cleanup on offscreen unload
@@ -85,6 +102,9 @@ function broadcastMetrics() {
     frameCount: totalFrames,
     isThrottled,
     lastFrameTimestamp: lastFrameTime,
+    handsDetected,
+    inferenceMs: avgInferenceMs,
+    delegate: tracker.delegate,
   };
 
   // Offscreen documents only have chrome.runtime (no chrome.storage); the
@@ -107,6 +127,9 @@ function startFrameLoop() {
   fpsIntervalHandle = window.setInterval(() => {
     currentFps = framesInCurrentSecond;
     framesInCurrentSecond = 0;
+    avgInferenceMs = inferenceCount > 0 ? Math.round((inferenceMsSum / inferenceCount) * 10) / 10 : 0;
+    inferenceMsSum = 0;
+    inferenceCount = 0;
     broadcastMetrics();
     // Reset throttle alert flag after reporting
     isThrottled = false;
@@ -124,7 +147,19 @@ function startFrameLoop() {
     framesInCurrentSecond++;
     totalFrames++;
 
-    // In Stage 4, hand landmark processing runs here
+    // Hand landmark inference (in-memory only; landmarks are never logged).
+    // Stage 5 will feed `frame` into the WaveDetector.
+    try {
+      const t0 = performance.now();
+      const frame = tracker.detect(videoElement, now);
+      if (frame) {
+        inferenceMsSum += performance.now() - t0;
+        inferenceCount++;
+        handsDetected = frame.hands.length;
+      }
+    } catch (err) {
+      console.warn('[MemeMeet Offscreen] Hand detection failed for a frame:', err);
+    }
 
     // Schedule next frame
     if (activeStream) {
@@ -145,6 +180,20 @@ function startFrameLoop() {
 
 async function startCamera(): Promise<StartResult> {
   stopAllTracks();
+
+  // Load the model BEFORE opening the camera so the camera light only turns
+  // on once detection can actually run.
+  try {
+    await tracker.init(WASM_BASE_URL, MODEL_URL);
+  } catch (err: unknown) {
+    tracker.close();
+    console.error('[MemeMeet Offscreen] Hand Landmarker failed to load:', err);
+    return {
+      success: false,
+      code: 'MODEL_FAILED',
+      error: 'Failed to load the hand detection model.',
+    };
+  }
 
   try {
     // Request video-only stream (audio: false is mandatory per project rules)

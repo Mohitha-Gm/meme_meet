@@ -6,6 +6,7 @@ export type CameraErrorCode =
   | 'CAMERA_BUSY'
   | 'DEVICE_REMOVED'
   | 'OFFSCREEN_FAILED'
+  | 'MODEL_FAILED'
   | 'UNKNOWN';
 
 export interface CameraMetrics {
@@ -16,6 +17,12 @@ export interface CameraMetrics {
   frameCount: number;
   isThrottled: boolean;
   lastFrameTimestamp: number;
+  /** Hands found in the most recent processed frame. */
+  handsDetected: number;
+  /** Average Hand Landmarker inference time over the last second (ms). */
+  inferenceMs: number;
+  /** MediaPipe delegate in use, or null if the model is not loaded. */
+  delegate: 'GPU' | 'CPU' | null;
 }
 
 export interface MeetingStatus {

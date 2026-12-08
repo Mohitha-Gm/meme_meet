@@ -270,7 +270,7 @@ export const App: React.FC = () => {
       {status === 'Active' && metrics && (
         <div className="card metrics-card">
           <div className="metrics-title">
-            📊 <strong>Camera Measurement Spike</strong>
+            📊 <strong>Camera &amp; Hand Tracking</strong>
           </div>
           <div className="metrics-grid">
             <div className="metric-item">
@@ -284,8 +284,16 @@ export const App: React.FC = () => {
               <span className="metric-value">{metrics.width}×{metrics.height}</span>
             </div>
             <div className="metric-item">
-              <span className="metric-label">Total Frames</span>
-              <span className="metric-value">{metrics.frameCount}</span>
+              <span className="metric-label">Hands Detected</span>
+              <span className={`metric-value ${metrics.handsDetected > 0 ? 'fps-good' : ''}`}>
+                {metrics.handsDetected > 0 ? `✋ ${metrics.handsDetected}` : 'None'}
+              </span>
+            </div>
+            <div className="metric-item">
+              <span className="metric-label">Inference</span>
+              <span className={`metric-value ${metrics.inferenceMs <= 33 ? 'fps-good' : 'fps-warn'}`}>
+                {metrics.inferenceMs} ms {metrics.delegate ? `(${metrics.delegate})` : ''}
+              </span>
             </div>
             <div className="metric-item">
               <span className="metric-label">Frame Throttling</span>
@@ -340,7 +348,7 @@ export const App: React.FC = () => {
       </div>
 
       <footer className="footer">
-        Stage 3 • Offscreen Camera Host & Measurement Spike • Video Only
+        Stage 4 • MediaPipe Hand Landmarker (local) • Video Only
       </footer>
     </div>
   );
